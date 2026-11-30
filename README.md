@@ -49,3 +49,18 @@ Possum is actively evolving. It's a personal project that has grown from a gener
 The audio workstation is real. The broader possibilities are the dream.
 
 *Not sleeping. Just Playing Possum.*
+
+## On synthesis...
+
+To provide tones with maximum expressivity and simple controls, Possum has normalized dials on them... and if that term, "normalized" isn't familiar to you, it means between 0 and 1.
+
+![How Possum conceptualizes tone generation](docs/images/possum_envelope_animated.gif)
+
+The animation demonstrates how changing P, ST, SL, SF, decay/release balance, volume, and total duration affects the envelope.
+
+The four horizontal intervals correspond to:
+Segment	Meaning
+SA	Attack: start to peak
+AB	Decay: peak to sustain
+BC	Sustain: including falloff
+CE	Release: beginning of release to silence
