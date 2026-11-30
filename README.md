@@ -1,6 +1,13 @@
-# Playing Possum
+# Possum
+
+![Possum Logo](Possum/Source/res/PossumLogo.png)
 
 *An extensible event player that currently happens to be a digital audio workstation.*
+
+
+![Language](https://img.shields.io/badge/language-C%2B%2B20-blue)
+![Platform](https://img.shields.io/badge/platform-Windows-blue)
+![License](https://img.shields.io/badge/license-MPL--2.0-green)
 
 Possum is a... well, it could be a lot of things.
 
