@@ -1,6 +1,6 @@
 # Possum
 
-![Possum](images/PossumLogo.png)
+![Possum](../Possum/Source/res/PossumLogo.png)
 
 **User Guide - draft 1.0**  
 *An extensible event player that currently happens to be a digital audio workstation.*
@@ -132,6 +132,8 @@ Possum also exposes **Media** and **Products** panes, along with application too
 The playback toolbar has **Play/Pause**, **Stop**, **Rewind**, **Loop**, a time display, and stereo level meters in the developed UI. The layout toolbar includes **Snap** and **Audition**, along with commands related to track presentation. Toggle buttons indicate enabled modes.
 
 ![S11 - Playback panel](images/Possum_Screen11.png)
+![S11a - Layout panel](images/Possum_Screen11a.png)
+
 
 ## 4. Your first composition
 
