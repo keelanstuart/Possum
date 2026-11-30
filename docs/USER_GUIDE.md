@@ -2,9 +2,10 @@
 
 ![Possum](../Possum/Source/res/PossumLogo.png)
 
-**User Guide - draft 1.0**  
+**User Guide - revised draft 1.1**  
 *An extensible event player that currently happens to be a digital audio workstation.*
 
+Possum is for making things happen at particular times. At the moment, those things tend to make noise - often rather pleasant noise - but the underlying Nucleus engine has bigger ambitions.
 
 ## Contents
 
@@ -31,572 +32,612 @@
 
 Possum is a... well, it could be a lot of things.
 
-Its underlying engine, **Nucleus**, schedules commands on tracks. A command belongs to a plug-in device; when the timeline reaches that command, the device does its job. That could be to generate a musical tone, play a sound sample, change an effect, or-one day-control something that isn't audio at all.
+Its underlying engine, **Nucleus**, schedules commands on tracks. A command belongs to a plug-in device; when the timeline reaches it, the device does its job. That might mean generating a tone, playing a sound sample, or changing an effect. Eventually it might mean controlling something that isn't audio at all. Possum doesn't particularly mind what the command does, provided it knows *when* to do it.
 
 **Today, Possum is a digital audio workstation.** You can compose with synthesized tones, colored noise, and recorded samples; arrange their timing and pitch; draw animated effects using splines; audition your changes; and render a finished WAV file.
 
-Unlike a traditional MIDI piano roll, a Possum composition is fundamentally **a set of timed commands**. Music is one particularly satisfying application of that idea.
+Unlike a traditional MIDI piano roll, a Possum composition is fundamentally **a set of timed commands**. Music happens to be a particularly satisfying application of that idea. Because commands belong to plug-in devices, the same scheduling model can accommodate other kinds of events without becoming an entirely different application.
 
-### The three concepts worth learning first
+### Three concepts worth learning first
 
-**Track:** A lane that groups commands and has its own properties. Tracks can hold overlapping sounds when allowed, plus automation commands that shape their sound.
+**Track:** A lane that groups commands and provides its own properties and automation. Where the track allows it, sound commands can overlap to produce chords or layered textures.
 
-**Command:** An event placed at a time on a track. A Tone command, for instance, carries a waveform shape, pitch, duration, and envelope properties. Its left-to-right position gives its start time; its vertical position generally represents pitch or another configured value.
+**Command:** An event placed at a particular time on a track. A Tone command carries information such as waveform, frequency, duration, and its own amplitude envelope. Horizontal position represents time; vertical position normally represents pitch or the track's configured value.
 
-**Envelope:** There are *two* kinds to understand. A Tone or Noise command has an internal **five-point amplitude envelope**. Separately, Possum has **spline-based automation layers**-volume, pan, pitch bend, filters, delay, reverb, and others-that act on entire tracks or the master output.
+**Envelope:** Possum has two related but different systems. Tone and Noise commands have an internal **S–A–B–C–E amplitude envelope** that shapes each sound over its own duration. Separately, **spline automation layers** change track or master properties over the composition's timeline. A note's envelope answers *how does this sound begin and end?* Track automation answers *what happens to this entire part as the composition progresses?*
 
+### What Possum is - and isn't - yet
 
-### What Possum is-and isn't-yet
+Possum supports multitrack composition, synthesis, samples, command editing, grouped property changes, automation, auditioning, and WAV export. Nucleus could support lighting, machinery, synchronized visuals, or even the occasional laser show, but those are architectural possibilities, **not promises about installed functionality**.
 
-Possum is an evolving creative application. It already handles multitrack composition, custom synthesis, WAV samples, transport controls, editing, grouped property changes, automation, and WAV export. The Nucleus architecture also supports other kinds of timed actions, but synchronized laser shows, lighting rigs, and similar ideas are **possibilities, not currently documented Possum features**.
-
-The editor is organized around a **seconds-based timeline**. Tempo and musical meter can be useful ways to *snap and display* positions, but they do not redefine the underlying command times. Don't assume imported MIDI arrangements or conventional DAW beat maps exist simply because the interface looks familiar.
+Possum uses a **seconds-based timeline**. Tempo, meter, and snapping are ways to display and edit time; they don't turn the underlying events into beats. This distinction is useful when mixing music with precisely scheduled nonmusical events.
 
 ## 2. Getting started
 
 ### Installing or building
 
-Possum is a native **Windows** application written in C++ using MFC. If you have an installer or release build, use the instructions packaged with that release. If you're building from source, use Visual Studio with the MFC C++ workload and the dependencies required by the included Nucleus plug-ins.
-
-Some optional plug-ins can require additional components. For example, the **Speech** plug-in has used a Microsoft Cognitive Services Speech SDK NuGet package. Restore the project's NuGet dependencies if Visual Studio reports a missing `.targets` file. You don't need to understand that dependency to write music with the Audio plug-in.
+Possum is a native Windows application built with C++ and MFC. For an installed or packaged release, follow its accompanying instructions. To build from source, use Visual Studio with the MFC C++ components and the dependencies required by the Nucleus plug-ins you enable. Optional plug-ins may have additional prerequisites; they aren't needed simply to make a Tone.
 
 ### First launch
 
-On startup, Possum initializes Nucleus, discovers available plug-ins/devices, and opens the main MFC workspace. The splash screen introduces the Playing Possum logo while this happens.
+Possum initializes Nucleus, discovers the available plug-in devices, and opens the main workspace. A splash screen gives the possum an opportunity to introduce itself.
 
-The main window contains the active composition in the center, with dockable panes and toolbars around it. Pane arrangements can vary because MFC restores saved user layouts. If your workspace doesn't match a screenshot in this manual, look for the relevant pane under the **View** menu and arrange the dockable windows as you prefer.
+The center of the window holds the active composition, surrounded by dockable panes and toolbars. Windows may move between sessions because the layout is remembered. If a pane has wandered off, look under **View** and bring it home.
 
-### Create a new project
+### Create a project
 
-1. Choose **File → New** (or its New toolbar action).
-2. A new Possum document opens in the timeline. In the reviewed source, a new document starts with several ordinary lanes, including **Audio 1**, **Audio 2**, **Control**, and **Markup 1**, plus a master-effects lane maintained by the editor. A newer build may use different names or ordering.
-3. Choose an **Audio** lane for your first sound. Avoid using the master-effects lane for ordinary Tone and Sample commands.
-4. Save the document using **File → Save As**. Native project files use the **`.possum`** extension.
+1. Choose **File → New**.
+2. Select a regular **Audio** track in the new timeline. Track names and the initial track arrangement may vary with the build or project configuration.
+3. Keep ordinary Tone, Noise, and Sample commands on compatible regular tracks; the **master-effects** lane is for the combined output.
+4. Choose **File → Save As** and save a `.possum` file.
 
-Possum uses a multiple-document interface: you can have more than one composition open in separate document tabs. Remember which document is active before editing properties or pressing Play.
+Possum supports multiple open documents. Each composition has its own arrangement and selection, so check the active document tab before editing or using transport controls.
 
 ### Open an existing project
 
-Choose **File → Open** and select a `.possum` file. The Open dialog also includes importable formats advertised by any registered Nucleus importers; the actual choices depend on the plug-ins available in your build. Opening an unfamiliar format is not the same as guaranteeing full-fidelity import of every effect or automation command.
+Use **File → Open** for `.possum` files. Additional formats may be available when Nucleus importer plug-ins are installed. An importer's presence doesn't necessarily mean every effect or property in the original format can be preserved.
 
-### A good first habit
+### Keep your samples together
 
-Create a working folder for each composition and keep any WAV files it references nearby. The project stores paths to sample files; moving a `.possum` file without those assets can leave the composition unable to find its sounds.
+A `.possum` project refers to external audio files. It is not automatically a suitcase containing every WAV you've ever loved. Keep a project and its assets in an orderly folder and verify that those references still work before moving or sharing it.
 
 ## 3. Tour of the workspace
 
-![S01 - complete workspace](images/Possum_Screen01.png)
+![Possum workspace, with timeline and dockable panes](images/Possum_Screen01.png)
 
 ### Timeline and track headers
 
-The **timeline** is the large editor containing horizontal rows. Time increases from left to right; the cursor positions within a row determine where and, for pitched commands, at what frequency the command is placed. Notes appear as horizontal rectangles, with longer rectangles representing longer durations.
+The timeline contains horizontal rows. Time increases from left to right. A sound command appears as a horizontal shape; longer shapes generally indicate longer sounds. Moving a pitched command vertically changes its frequency according to the track's vertical scale.
 
-The **track header** at the left identifies the lane and provides controls such as enabling/disabling that track, selecting its properties, resizing its row, and choosing an automation layer. The line above the rows shows time; the lower horizontal scrollbar moves through the composition.
+The track header at the left identifies the lane and provides controls for enabling the track, choosing an automation layer, and changing its presentation. The ruler shows time; scrolling and zooming change what you see, not where the commands actually occur.
 
-A **playhead** advances as Nucleus runs. A separately selected start time can also be displayed, giving you an easy way to begin playback from a particular location.
+The **playhead** indicates playback progress. A separately selected timeline position can serve as the start position for playback or editing.
 
-### Devices and available commands
+### Devices and commands
 
-The **Devices** pane lists the devices discovered from Nucleus plug-ins. The Audio device supplies commands including **Tone**, **Noise**, and **Sample**, plus track/global effect commands. Drag an available command from the browser onto a compatible timeline lane to create it.
+The **Devices** pane lists commands supplied by the installed Nucleus devices. The Audio device provides **Tone**, **Noise**, **Sample**, and effect-related commands. Drag a command onto a compatible lane to create an event.
 
-Commands are not all interchangeable. A global effect belongs on the master lane; a track effect belongs on a regular track. An unavailable or incompatible command cannot necessarily be inserted everywhere.
+Commands have destinations: a master effect doesn't belong on an ordinary audio lane, and a sample isn't a master effect. Rejected placement may simply mean you've offered the possum the wrong kind of snack.
 
-![S02 - device / command list](images/Possum_Screen02.png)
+![Audio device and available commands](images/Possum_Screen02.png)
 
 ### Properties pane
 
-Click a command to inspect or change its parameters. Click the empty portion of a track header to inspect **track properties** instead. The Properties pane organizes fields into named groups where appropriate.
+Select a command to inspect its parameters. Select the empty part of a track header to inspect track properties.
 
-If multiple commands are selected, the pane becomes a **multi-edit inspector**: it shows properties shared by all selected commands. A field with differing values is marked as mixed or `<multiple>`. Editing that field changes it in the selected commands **without overwriting their other individual values**.
+With multiple compatible commands selected, the Properties pane displays their common fields. Different values appear as **mixed** (or `<multiple>`). Changing one shared property changes that property across the selection **without resetting their other individual values**. For example, you can turn four different notes into Triangle tones without making them all play the same frequency.
 
-![S03 - properties](images/Possum_Screen03.png)
-
+![Properties for the selection](images/Possum_Screen03.png)
 
 ### Command List pane
 
-The **Command List** is a chronological view of commands in the active document. It includes information such as time, track, device, command type and any available tag. It reflects the selection made in the timeline-and is another useful place to select commands.
+The **Command List** provides a chronological view of the active document. It can show the time, track, device, command, and available tag. Selecting commands here also selects their timeline counterparts. Its filter chooses which commands are visible in the list; it does **not** remove them from the arrangement.
 
-It uses a virtual list, so even large projects with thousands of commands can remain responsive. Its **Filter** context-menu submenu can show all commands or a previously saved named filter. A filter affects what appears in the list; it does **not** delete commands from the document.
-
-![S08 - command list](images/Possum_Screen08.png)
-![S08a - filter selection](images/Possum_Screen08a.png)
-![S08b - filter configuration](images/Possum_Screen08b.png)
-
+![Chronological command list](images/Possum_Screen08.png)
+![Selecting a Command List filter](images/Possum_Screen08a.png)
+![Configuring a Command List filter](images/Possum_Screen08b.png)
 
 ### Media, Products, and other panes
 
-Possum also exposes **Media** and **Products** panes, along with application toolbars. Their exact contents depend on the current build and installed devices. For importing a simple WAV sample, you can use **Windows Explorer drag-and-drop directly onto the timeline**, even if you haven't configured the Media pane yet.
+Other panes, including Media and Products, may be present depending on the build and available devices. For a quick WAV import, dragging the file from Windows Explorer directly onto a regular track is a useful alternative.
 
 ### Transport and layout toolbars
 
-The playback toolbar has **Play/Pause**, **Stop**, **Rewind**, **Loop**, a time display, and stereo level meters in the developed UI. The layout toolbar includes **Snap** and **Audition**, along with commands related to track presentation. Toggle buttons indicate enabled modes.
+The playback toolbar provides transport commands, timing information, and stereo level meters. Layout controls include **Snap** and **Audition**. Toggle buttons indicate their current state.
 
-![S11 - Playback panel](images/Possum_Screen11.png)
-![S11a - Layout panel](images/Possum_Screen11a.png)
-
+![Playback toolbar](images/Possum_Screen11.png)
+![Layout toolbar](images/Possum_Screen11a.png)
 
 ## 4. Your first composition
 
-Here is a quick walkthrough that starts with nothing and ends with a WAV file. It intentionally uses the simplest Audio device command, **Tone**.
+We're going to make four notes, add one effect curve, and export a WAV. No music theory exam. No soldering iron.
 
-### Step A - Add your first note
+### Step A - Add a note
 
 1. Create a new composition and choose a regular Audio track.
-2. In the Devices browser, locate the Audio device's **Tone** command.
-3. Drag the Tone onto the timeline near the start of the track.
-4. Move the mouse vertically before dropping to choose a pitch; higher placement means a higher frequency on a logarithmic pitch track.
-5. Click the resulting note. In Properties, choose **Waveform Shape: Sawtooth** or **Triangle**.
-6. Set **Duration (s)** to approximately **0.5**.
+2. Find **Tone** in the Audio device's command list.
+3. Drag Tone onto the timeline near its beginning.
+4. Move vertically before releasing to choose a pitch; higher positions on a logarithmic pitch track mean higher frequencies.
+5. Select the note, choose **Triangle** or **Sawtooth** as its waveform, and set its duration to approximately **0.5 seconds**.
 
-The default time snap may move the insertion point to a nearby grid position. You can temporarily turn off Snap if you're trying to place something between grid steps.
+If the command lands slightly away from where you aimed, **Snap** may be working as designed. Disable it temporarily for free placement.
 
-### Step B - Build a phrase
+### Step B - Make a four-note phrase
 
-Select the first note and use **Ctrl+D** to duplicate it. Drag the duplicate to a new time and pitch. Repeat a few times, or insert additional Tone commands from the Devices browser. Try a simple four-note motif. There is no need to record through a microphone; the Audio plug-in synthesizes these notes when you play the composition.
+Select the first command and press **Ctrl+D** to duplicate it. Move the new note to a later time and a different pitch. Repeat until you have four notes. A useful starting pattern is:
 
-To edit the pitch, drag a note vertically. On a logarithmic track, vertical movement represents musical intervals rather than a linear change in hertz. To change duration, drag its left or right edge. Select several notes to move or resize them as a group.
+| Note | Frequency | Start | Duration |
+|---|---:|---:|---:|
+| C4 | 261.63 Hz | 0.0 s | 0.5 s |
+| E4 | 329.63 Hz | 0.5 s | 0.5 s |
+| G4 | 392.00 Hz | 1.0 s | 0.5 s |
+| C5 | 523.25 Hz | 1.5 s | 0.5 s |
 
-### Step C - Listen and adjust
+These frequencies are illustrative equal-tempered notes (A4 = 440 Hz); you needn't hit every value by dragging. Use the Properties pane for precision. The times are in seconds, not beats. If snapping prevents a target placement, turn it off or adjust the grid.
 
-Press **Play**. Listen to the notes as they occur on the timeline. Press **Pause** to suspend playback, **Stop** to stop, or **Rewind** to return to the beginning. Select a position on empty timeline space to establish a start location, then Play from that position.
+To retune, drag vertically. To resize an eligible note, drag an end. You can select several notes and move or edit them together.
 
-Try selecting all four notes and changing **Waveform Shape** to Triangle. Their pitches should stay distinct even though you changed every waveform at once.
+### Step C - Listen and change something
 
-### Step D - Make a curve
+Press **Play**, then use **Pause**, **Stop**, or **Rewind** as needed. Select empty timeline space to choose another starting position.
 
-Choose the **Volume** automation layer for the track using the small colored buttons in its header. Double-click in the timeline to add control points. Drag those points to form a curve-perhaps beginning around full volume and tapering toward the end. Play again and listen to the entire track fade.
+Select all four notes and change their **Waveform Shape** to Triangle. Each note keeps its own frequency. Listen again: same melody, different character. That's batch editing earning its keep.
 
-If double-clicking seems to add nothing, check that you are on an active, visible automation layer and not clicking an existing point or a tangent handle.
+### Step D - Draw your first automation curve
+
+Activate the track's **Volume** layer using the colored controls in its header. Double-click to add control points, then move them to make a fade across the phrase. Play the composition again.
+
+If you see a curve but cannot edit it, ensure its layer is **active**, not merely visible. More on that in [Section 10](#10-spline-automation-and-effects).
 
 ### Step E - Export
 
-Choose **File → Export**, supply an output WAV filename, and allow Possum to render the composition. The reviewed Audio renderer produces **48 kHz, stereo, 16-bit PCM WAV** output, with a short extra tail to accommodate delay and reverb.
-
-Listen to the WAV outside Possum to confirm the complete render, and save the `.possum` source separately so you can return to the arrangement later.
+Choose **File → Export**, select a WAV destination, and render. Open the exported file in another player to confirm it sounds as expected. Save the `.possum` project too: a WAV is the finished cake, not the recipe.
 
 ## 5. Working with the timeline
 
 ### Time, zoom, and scrolling
 
-Time is measured in seconds. Zooming changes only how much time is visible-it does not change command timing. To move through a long arrangement, use the horizontal scrollbar or **Shift + mouse wheel**.
+Time is measured in seconds. Zooming changes the view, not the command schedule.
 
 | Gesture | Effect |
 |---|---|
 | Mouse wheel | Scroll tracks vertically |
 | Shift + mouse wheel | Scroll timeline horizontally |
-| Ctrl + mouse wheel | Zoom time horizontally, near the cursor |
-| Ctrl + Shift + mouse wheel | Zoom the track's vertical value or pitch range, near the cursor |
+| Ctrl + mouse wheel | Zoom horizontal time near the pointer |
+| Ctrl + Shift + mouse wheel | Zoom vertical pitch/value scale near the pointer |
 
-The track-header boundary can also be dragged vertically to resize the height of a lane. This changes how much room you have for pitch or envelope editing, not the sound itself.
+Drag the lower boundary of a track header to resize the row's display height. This doesn't alter the sound.
 
 ### Snapping
 
-Use **Snap** on the layout toolbar to enable or disable snapping globally. A track also carries settings for its own **time snap** and **value/pitch snap**, with separate enable flags. With global Snap enabled, new commands and several editing gestures align to the configured intervals.
+The layout toolbar's **Snap** control enables or disables snapping globally. A track also has independent time and value/pitch snapping settings. With snapping enabled, eligible placements and editing gestures align to those intervals.
 
-Pitch tracks often use a logarithmic vertical scale: a given number of vertical steps corresponds to the same musical interval regardless of whether the note is high or low. Other tracks can be configured for linear values. Look in the selected track's Properties under its **Editor** settings for row height, minimum/maximum values, time interval, snap options, and scale behavior.
+A logarithmic pitch scale makes equal vertical distances represent equal pitch intervals, rather than equal changes in hertz. Some tracks use linear scales instead. Inspect the selected track's **Editor** properties for its vertical limits, interval, scale, and snap settings.
 
-### Track clefs and pitch presentation
+### Clefs and pitch presentation
 
-Some track presets display a clef or named scale/reference arrangement. These are editor presentation and snapping aids; the underlying command still stores a numeric value such as frequency. If a musical staff or labeled clef is visible, do not confuse it with a MIDI file or a hidden transposition system. For precise sound design, you can always inspect the command's frequency in Properties.
+A clef or note grid is an editing aid. The actual sound command still stores its numeric parameter, such as frequency. Changing the editor's musical presentation isn't the same thing as converting your arrangement to MIDI.
 
 ### Selected time and playhead
 
-The **selected time** is the location you choose for beginning or placing work. The **playhead** reflects transport progress. They are not necessarily the same line. Starting playback from a selected location is useful when working on a particular passage; the active timeline display does not have to start at zero.
+**Selected time** is where you choose to work or begin playback. **Playhead time** is where transport currently is. The two need not coincide, which is particularly useful when revisiting a passage without rearranging the rest of the piece.
 
 ## 6. Commands, selections, and editing
 
-Possum's core editing idea is that you operate on **the currently selected commands**. That can mean one tone, a chord, a set of drum samples, several envelope points, or a mixture of compatible items.
+Possum's editing operations work on the **current selection** - one command, a chord, or an entire passage of compatible events.
 
-### Selecting in the timeline
+### Selecting commands
 
-- **Click a command:** Select it.
-- **Ctrl+click:** Add or remove an individual command from the selection.
-- **Drag from empty timeline space:** Draw a rectangular selection box. Enclosed/intersecting notes and eligible active-layer points become selected when you release.
-- **Shift + box selection:** Add enclosed commands without first clearing the selection.
-- **Ctrl + box selection:** Remove enclosed commands from the current selection.
-- **Click empty space:** Clear the selection and set the selected timeline time.
+- **Click** a command to select it; **Ctrl+click** toggles it in the selection.
+- **Drag from empty space** to draw a selection rectangle.
+- **Shift + box-select** adds enclosed commands; **Ctrl + box-select** removes them.
+- **Click empty space** to clear the selection and establish a selected time.
+- In the **Command List**, Shift+click selects a chronological range and Ctrl+Shift+click adds a range.
 
-The editor checks envelope points before conventional note rectangles during hit-testing, since tiny automation handles would otherwise be difficult to grab.
+The list and timeline represent the same commands. A list filter changes which rows are available for range selection, not which events exist.
 
-### Selecting in the Command List
+### Moving, retuning, and resizing
 
-Because the Command List is strictly chronological, it is particularly convenient for selecting a passage without drawing a large rectangle.
+Drag a selected command's body horizontally to move it in time; drag vertically to alter its configured value, usually pitch. Group movement preserves relative offsets where possible. Editing operations may be refused when a result would cross time zero, violate minimum duration, or conflict with a track that disallows overlaps.
 
-- Click a row to select a command.
-- **Ctrl+click** toggles an individual entry.
-- **Shift+click** selects the contiguous range between the anchor row and the clicked row.
-- **Ctrl+Shift+click** adds that chronological range to the existing selection.
+Drag an eligible note's left or right edge to change duration. Resizing from the left changes its start time while holding the opposite edge fixed. An instantaneous automation control point has no note-like duration to resize.
 
-Selections made in the list and the timeline refer to the same underlying commands. If a filter hides some commands, the list's range reflects its currently *visible* chronological rows.
+### Scale a passage with Z + drag
 
-### Moving and retuning
+Hold **Z** while dragging an eligible selected note edge or envelope point to scale a selection proportionally around the opposite endpoint. Drag outward to stretch the passage or inward to compress it. This changes event times and applicable durations together; it is not the same operation as zooming.
 
-Drag the body of a selected command horizontally to move it in time. Drag vertically to change a pitched command's frequency. If several commands are selected, the edit operates on the group; their relative timing and intervals are preserved as the editor applies the movement. The editor refuses operations that violate a track's permitted overlap or timeline bounds.
+The operation still respects snapping, minimum durations, time zero, and overlap constraints.
 
-The time and pitch grid can influence the final placement when Snap is enabled.
+![Before proportional time scaling](images/Possum_Screen10.png)
+![After proportional time scaling](images/Possum_Screen10a.png)
 
-### Resizing
+**Sample note:** A Sample's source recording has its own length. How a scaled Sample command is rendered depends on its playback-rate and time-scaling implementation; see [Sample playback](#sample-recorded-audio-on-the-timeline) rather than assuming it behaves like a synthesizer with a freely editable duration.
 
-Move the pointer near the left or right end of a sufficiently wide note until the horizontal-resize cursor appears. Drag the edge to change duration. For a **left-edge** resize, the starting time also moves, preserving the far end of the command. Resizing is constrained by the minimum duration and track overlap rules. Envelope control points are instantaneous commands and do **not** have a note-like duration to resize.
-
-### Scaling an entire selection: Z + drag
-
-For a more musical time edit, hold **Z** and drag the left or right edge of a selected note, or the position of a selected envelope point. Rather than resize just one event, Possum proportionally scales the **entire selection** in time. The far endpoint of the selected time span acts as the stationary anchor.
-
-- Move the grabbed side **away** from its anchor to stretch the passage (factor above 1.0).
-- Move it **toward** the anchor to compress or speed up the passage (factor between 0 and 1.0).
-- Note durations scale together with their start times. Envelope control-point *times* scale; their tangent vectors need not be rescaled.
-- Snapping, minimum note duration, overlap restrictions, and the zero-time boundary still apply.
-
-For example, a 12-second phrase scaled to half its previous width becomes approximately 6 seconds long. The spacing and note durations change proportionally. Samples use their configured duration for playback, with time-stretching in the Audio renderer.
-
-![S10 - pre-scale](images/Possum_Screen10.png)
-![S08 - post-scale](images/Possum_Screen10a.png)
-
-### Copy, cut, paste, duplicate, and delete
+### Clipboard, duplication, and undo
 
 | Shortcut | Action |
 |---|---|
-| Ctrl+C | Copy selected commands |
-| Ctrl+X | Cut selected commands |
-| Ctrl+V | Paste copied commands |
-| Ctrl+D | Duplicate selection |
-| Delete | Delete selected commands |
-| Ctrl+Z | Undo |
-| Ctrl+Y | Redo |
-| Esc during time scaling | Cancel the scaling gesture |
+| Ctrl+C / Ctrl+X / Ctrl+V | Copy / Cut / Paste |
+| Ctrl+D | Duplicate the selected commands |
+| Delete | Delete selection |
+| Ctrl+Z / Ctrl+Y | Undo / Redo |
+| Esc during scaling | Cancel the scaling gesture |
 
-**Copy and paste** preserve relative timing and relative track positions for multi-track selections. Keyboard paste uses the selected timeline time and an appropriate destination lane; right-clicking at a location and choosing **Paste** uses the clicked lane and time. Because master effects and ordinary track commands belong on different kinds of lanes, incompatible destinations are rejected. Overlap restrictions can also prevent a paste.
+Pasting preserves relative timing and, where applicable, track placement. Keyboard paste uses the selected position and suitable destination; context-menu paste uses the clicked location. Incompatible destinations or overlaps may prevent a paste.
 
-**Duplicate** creates a copy of the current selection offset past its selected time span, then selects the duplicates for further editing. This is useful for repeating melodic phrases or drum patterns.
+**Duplicate** copies the selection after its selected time span and selects the copies, making it a convenient way to repeat a phrase without turning an afternoon into a clicking marathon.
 
-**Undo/redo** records group operations as transactions where supported: a multi-command property change, group resize, and proportional scale each become manageable edits rather than hundreds of unrelated steps.
+### Batch editing
 
-### Editing properties on many commands at once
-
-The Properties pane is especially powerful with a selection. Select several Tone commands, then edit **Waveform Shape**, **Peak Proportion**, **Sustain Level**, or any other property shared by every selected command. Only the changed field propagates.
-
-When selected commands have different frequency values, the frequency field reads **mixed** or `<multiple>`. If you change a different property, each note keeps its own frequency. If you deliberately edit Frequency, all selected commands receive your new value. Mixed selections of unrelated command types show only compatible shared properties.
-
-A single edit is recorded as a single Undo operation. A proposed batch duration change can be refused if even one selected command would become too short or violate an overlap rule.
+Select several compatible commands and edit a shared property in the Properties pane. Only that property changes. If their frequencies differ, changing Waveform Shape leaves each frequency alone; deliberately editing Frequency makes them all use the new value. Undo can revert a grouped property edit.
 
 ## 7. Tracks and arrangements
 
-### Track headers, enabling, and properties
+### Track properties and enabling
 
-Click a track header to show its properties. The **Enabled** checkbox at the header controls whether that track contributes audio during playback. Disabling a track is a handy way to isolate an arrangement, compare sections, or focus on a part. It does not delete the track or its commands.
+Select a track header to inspect its properties. Its **Enabled** control determines whether it contributes during playback; disabling it does not delete its commands. Editor properties include row height, scale, limits, and snapping.
 
-A track's properties also define its editor row height, vertical scale, minimum/maximum values and snap configuration. Higher rows are useful when drawing detailed curves; compact rows help display large arrangements.
+### Adding and removing tracks
 
-### Inserting and removing tracks
+Right-click in the track area for **Insert Track Above**, **Insert Track Below**, and **Remove Track**. The master-effects lane is protected from ordinary deletion. If your build exposes additional track commands, use its actual menus as the authority for availability.
 
-Right-click in the track area to find **Insert Track Above**, **Insert Track Below**, and **Remove Track** actions. The master lane is protected from ordinary deletion. Tracks are arranged vertically; commands stay with their owning tracks as the arrangement grows.
+### Master versus regular tracks
 
-**Important:** Some source snapshots show a **Duplicate Track** menu entry whose handler is unfinished or misrouted. This guide deliberately does not treat track duplication as a verified feature. Use command duplication for reliable repetition until the current build is checked.
+Regular audio tracks hold sounds and their track automation. The **master-effects** lane holds automation for the combined output. Use regular tracks to shape individual parts and the master lane for whole-composition fades, filtering, or other global changes.
 
-### The master-effects lane
+### Chords, overlapping notes, and control tracks
 
-Possum maintains a special **master-effects track** in addition to regular tracks. Its automation affects the combined output rather than an individual musical part. This makes it useful for whole-song fades, final filtering, or a change in the overall stereo picture.
+Audio lanes that permit overlapping events can contain chords or layers. Other lanes, particularly command/control-oriented lanes, can enforce exclusivity and reject colliding commands, including two commands scheduled at the same time. This is intentional: not every device can meaningfully perform two conflicting actions at once.
 
-Think of regular tracks as instruments or buses and the master lane as a final processing stage. Both expose similar named automation layers, but they operate at different scopes.
+When a move, paste, or resize is rejected, inspect the destination track's overlap rules. Don't mistake a constraint for a broken mouse.
 
-### Chords and overlapping commands
+### Multiple documents
 
-Where a track allows overlapping commands, several notes can sound together. This is how you create chords or layered timbres. A track configured to disallow overlap will prevent conflicting placement or edits; if a paste, move, or resize is rejected, check the destination lane's overlap setting rather than assuming the tool has failed.
-
-### Working with several compositions
-
-You can keep multiple `.possum` documents open in the main window. Each document has its own track set and editing selection. Playback targets an active track set; before changing another composition, check the active document tab and transport state.
+Each open `.possum` document has its own track set and selection. Check the active document and transport state before editing or starting another arrangement.
 
 ## 8. Making sound: Tone, Noise, and Sample
 
-The **Audio** plug-in is Possum's current music-making engine. Its three primary musical command types are Tone, Noise, and Sample. They share the idea of an event with a start time, duration, and editable parameters, but they generate sound in different ways.
+The Audio plug-in provides three principal sound commands. Each is a timed event, but each creates sound differently.
 
 ### Tone: oscillator synthesis
 
-A **Tone** produces a periodic waveform at a frequency. The available shapes in the reviewed source are:
+A **Tone** generates a periodic waveform at a specified frequency.
 
-| Shape | Character and common uses |
+| Waveform | Sound and common uses |
 |---|---|
-| **Sine** | Pure, smooth; sub-bass, test tones, soft flutes, building blocks |
-| **Square** | Hollow and strong; retro leads, chiptune sounds, prominent bass |
-| **Triangle** | Softer with fewer upper harmonics; plucks, mallets, rounded leads |
-| **Sawtooth** | Rich in harmonics; bright leads, brass-like tones, plucky keyboards when filtered |
+| Sine | Smooth and nearly pure; test tones, soft bass, fundamental building blocks |
+| Square | Strong odd harmonics; retro leads and chiptune textures |
+| Triangle | Gentler upper harmonics; mallets, plucks, rounded leads |
+| Sawtooth | Rich harmonics; bright leads, brass-like sounds, filtered synth tones |
 
-The main editable properties include **Duration (s)**, **Waveform Shape**, **Frequency (Hz)**, **Peak Proportion**, **Sustain Proportion**, **Sustain Balance**, **Sustain Level**, and **Sustain Falloff**. Select a note and edit these directly in the Properties pane.
+A Tone provides Frequency, Duration, Waveform Shape, and the normalized note-envelope controls described in [Section 9](#9-understanding-note-envelopes). Frequency determines oscillation rate; note placement on a pitched track offers a graphical way to edit it.
 
 ### Noise: shaped randomness
 
-A **Noise** command uses a chosen noise color rather than a repeating oscillator, with the same family of amplitude-envelope controls. The five available types are:
+A **Noise** command generates a random signal with a chosen spectral character. **Color is about energy distribution across frequencies, not simply limiting individual random sample amplitudes.**
 
-| Type | General character |
-|---|---|
-| **Brown** | Low-heavy, rumbling |
-| **Pink** | Warmer and less sharp than white; broadly balanced by octave |
-| **White** | Wideband hiss |
-| **Blue** | Emphasizes higher frequencies; brighter, sharper |
-| **Violet** | Very high-frequency emphasis; thin, sizzling |
+| Noise type | Idealized power spectral density | Typical character |
+|---|---|---|
+| Brown | Proportional to 1/f² | Low-heavy rumble |
+| Pink | Proportional to 1/f | Warm, roughly equal energy per octave |
+| White | Flat per hertz | Even, broadband hiss |
+| Blue | Proportional to f | Sharper, high-heavy hiss |
+| Violet | Proportional to f² | Very bright, sizzling texture |
 
-Noise is useful for percussion, breath, wind, impacts, and textures. You can shorten its envelope for a click or stretch it into a sustained atmospheric sound. Combine Noise with a Tone on the same beat for synthetic drum sounds.
+The named colors describe an *overall slope* of the spectrum, not hard frequency bounds. Filters can further narrow or reshape their spectrum. Two noise colors restricted to a sufficiently narrow band may sound similar, and boosting the middle of pink noise can make it sound brighter without making its overall spectrum truly white.
 
-The Noise command also has a Frequency property in the shared schema; do not assume changing that field functions identically to changing a pitched Tone oscillator. Use the noise type, envelope, and track filters to shape its spectrum.
+Use short bursts for percussion, longer envelopes for wind or atmospheric textures, or layer noise with a low Tone for synthetic drums. Tone and Noise share the same general note-envelope model.
+
+A Noise command may expose Frequency through a shared parameter interface; do not assume it behaves like the frequency of a sine oscillator. Noise color, its envelope, and the available filters are the more direct tools for shaping its character.
 
 ### Sample: recorded audio on the timeline
 
-A **Sample** command plays audio from a file, most commonly a WAV. To insert one without relying on the Media pane:
+A **Sample** command plays a source audio file, usually a WAV:
 
-1. Locate a `.wav` file in Windows Explorer.
-2. Drag it onto a **regular, non-master** timeline track.
-3. Drop it at the desired time and pitch/value height.
-4. Select the resulting Sample command and inspect its **Sample Path** and **Duration (s)** in Properties.
+1. Find a `.wav` file in Windows Explorer.
+2. Drag it onto a compatible regular track.
+3. Position it in time and at the desired pitch/value height.
+4. Select the command and inspect its source path and playback properties.
 
-When a valid sample path is assigned, the Audio plug-in can derive the sample's initial duration from the decoded file. The timeline editor also maps vertical placement to the Sample's pitch multiplier. Audition mode can loop a sample while you hold a note for inspection.
+The recording itself has a decoded source length. A sample command can also carry pitch and playback-rate information. Those must be distinguished:
 
-A sample's **displayed/played duration** need not equal the source recording's original duration: the renderer supports stretching or compressing playback time. Pitch transposition and playback duration are separate concepts. Extremely short durations, large stretch ratios, or poor-quality source files can still create undesirable artifacts; listen critically.
+- **Source length** is how much audio exists in the file.
+- **Pitch multiplier** is the intended transposition or playback-pitch relationship, including adjustment by vertical placement where supported.
+- **Speed multiplier** describes how rapidly the sample is traversed.
+- **Duration** is the resulting command/playback length; depending on the implementation, this may be a derived, read-only property rather than an independently editable value.
 
-### Comparing synthesis and samples
+For an untrimmed sample whose duration is determined *solely* by playback speed, the relationship is `duration = source length / speed multiplier`. If pitch is implemented by ordinary resampling, pitch and speed are coupled and the resulting duration changes too. Independent pitch shifting with constant duration requires additional DSP. **Do not assume independent pitch and time stretching unless the build you're using explicitly supports them.**
 
-Oscillators are ideal when you want precise, easily repeatable electronic sound. Samples preserve the texture of recordings. Combining them often works well: a Noise command can add a transient, a Tone can carry pitch, and a Sample can provide percussion or a distinctive attack.
+Likewise, shortening or scaling a Sample rectangle in the timeline need not be equivalent to trimming a file; check the resulting sample properties and listen to the output. Large transpositions or time changes can introduce audible artifacts. Audition mode is a useful place to experiment before committing.
+
+### Combining the three
+
+A Tone supplies a stable pitch; Noise supplies texture and transients; a Sample supplies a recorded character that may be difficult to synthesize. They coexist nicely. A bass drum, for example, can combine a short noise transient with a low sine tone.
 
 ## 9. Understanding note envelopes
 
-The per-command Tone and Noise envelope is an **amplitude shape inside a sound**, not a drawn spline on the track. It consists of five conceptual points: **S → A → B → C → E**. The five editable values distribute the note's duration and amplitude among four sections.
+This is one of Possum's less conventional ideas, and one of its more useful ones. Instead of a classic synthesizer envelope that waits for a note-off event to begin release, a Possum Tone or Noise command has a **known start and duration**. Its amplitude envelope is therefore defined as **proportions of that duration**.
 
-![Five-point envelope diagram](images/possum_envelope_animated.gif)
+The five points are **S → A → B → C → E**: start, peak, end of decay, start of release, and end. The four spans are **SA** (attack), **AB** (decay), **BC** (sustain), and **CE** (release). This is an amplitude envelope: it changes *loudness*, not necessarily the spectral brightness of the oscillator or noise source.
 
-| Parameter | Meaning |
-|---|---|
-| **Peak Proportion** | Fraction of total duration used to rise from silence to peak A |
-| **Sustain Proportion** | Fraction of the *remaining* duration assigned to the long B-to-C section |
-| **Sustain Balance** | Splits the non-sustain remainder between the initial A-to-B decay and the final C-to-E release |
-| **Sustain Level** | Amplitude at B relative to peak A |
-| **Sustain Falloff** | How far amplitude falls during B-to-C; higher values yield a more sloping sustain |
+![Animated Possum S–A–B–C–E envelope illustrating changing proportions and levels](images/possum_envelope_animated.gif)
 
-The internal numeric values are **normalized from 0.0 to 1.0**, even if a property label includes `%`. For example, **0.10** means ten percent of the corresponding normalized range. In these controls, a larger duration does not automatically change the normalized proportions; it stretches the entire envelope in time.
+*For print/PDF editions, use a representative still frame of the envelope graphic: animated diagrams cannot demonstrate changing values on paper, no matter how sternly you stare at them.*
 
-### A useful way to think about S–A–B–C–E
+### The parameters
 
-1. **S–A:** Attack-how quickly the note reaches its loudest point.
-2. **A–B:** Initial decay-how much brightness or energy seems to fall away after the attack.
-3. **B–C:** Sustained portion, which can be flat or continue fading.
-4. **C–E:** Release-the final fall to silence by the end of the command.
+| UI parameter | Symbol | Meaning |
+|---|---|---|
+| Duration | Q | Entire event length, in seconds |
+| Peak Proportion | P | Fraction of Q spent rising from S to A |
+| Sustain Proportion | ST | Fraction of time *remaining after A* assigned to B–C |
+| Sustain Balance | Bᵣ | Allocation of the remaining non-sustain time between A–B (decay) and C–E (release) |
+| Sustain Level | SL | Level at B relative to peak A |
+| Sustain Falloff | SF | Fraction of B's level lost between B and C |
+| Volume | V | Peak amplitude at A |
 
-If Sustain Level is near 1.0 and Sustain Falloff is low, the note stays loud. If Sustain Level is lower and Sustain Falloff is high, it behaves more like a plucked string. If Peak Proportion is nearly zero, the attack is almost instantaneous.
+The proportion controls are normalized from **0.0 to 1.0** (0–100%). A value of `0.10` means 10%, not 0.10%. In the equations below, `Bᵣ` denotes the balance *parameter*; plain **B** remains the name of the control point.
 
-### Example: a bright plucked keyboard
+### Where the points go
 
-Try a **Sawtooth** Tone with **Duration 0.5 s**, **Peak Proportion 0.01**, **Sustain Proportion 0.80**, **Sustain Balance 0.12**, **Sustain Level 0.45**, and **Sustain Falloff 0.90**. Add a track Low-Pass envelope to soften the upper harmonics. This won't perfectly reproduce a harpsichord, but it makes an expressive electronic pluck and is a good starting point for experimentation.
+All times below are measured from the start of the command:
 
-For softer mallet-like sounds, try **Triangle** with a rapid attack and falling sustain. For long pads, use a gentler attack, a higher sustain level, and a low falloff.
+```text
+SA = Q × P
+R  = Q − SA
+BC = R × ST
+AB = (R − BC) × Bᵣ
+CE = (R − BC) × (1 − Bᵣ)
+
+Time(A) = SA
+Time(B) = SA + AB
+Time(C) = Q − CE
+Time(E) = Q
+```
+
+At balance `0.5`, decay and release share the non-sustain remainder equally. Decreasing balance gives more of that time to release; increasing it gives more to decay. **Changing balance does not steal time from sustain.** That was rather the point of the exercise.
+
+The levels are:
+
+```text
+Level(S) = 0
+Level(A) = V
+Level(B) = V × SL
+Level(C) = V × SL × (1 − SF)
+Level(E) = 0
+```
+
+Thus, `SF = 0` gives a flat sustain level from B to C, while `SF = 1` brings the signal all the way to zero by C.
+
+### Worked example: a one-second note
+
+Suppose `Q = 1.0 s`, `P = 0.20`, `ST = 0.50`, `Bᵣ = 0.25`, `SL = 0.60`, `SF = 0.50`, and `V = 1.0`.
+
+| Point | Time from start | Relative level |
+|---|---:|---:|
+| S | 0.00 s | 0.00 |
+| A | 0.20 s | 1.00 |
+| B | 0.30 s | 0.60 |
+| C | 0.70 s | 0.30 |
+| E | 1.00 s | 0.00 |
+
+The attack lasts **0.20 s**. That leaves **0.80 s**, half of which (**0.40 s**) becomes sustain. The remaining **0.40 s** is split by the 25% balance into **0.10 s decay** and **0.30 s release**. Unlike conventional ADSR, there is no unknown note-off time hiding under a sofa.
+
+### Extremes are allowed
+
+A zero-length attack, decay, sustain, or release can be a legitimate sound-design choice. Coincident control points may create instantaneous transitions, and abrupt changes can introduce audible clicks. They are not inherently erroneous, but the evaluator must handle zero-length spans deterministically rather than dividing by zero. A zero-duration command produces no sustained audio.
+
+### Try a plucked electronic keyboard
+
+Start with a **Sawtooth** Tone lasting roughly **0.5 s** and try `P = 0.01`, `ST = 0.80`, balance `= 0.12`, `SL = 0.45`, and `SF = 0.90`. Add a track Low-Pass curve to soften the upper harmonics. Try a Triangle for a rounder pluck, or a longer attack and flatter sustain for a pad.
+
+Remember that the command envelope belongs to this particular Tone or Noise. A **track Volume curve** can still fade a whole group of notes without changing their individual envelopes.
 
 ## 10. Spline automation and effects
 
-The editor's colored automation layers are separate from the internal note envelopes. They are **curves across timeline time**. They can change the behavior of sounds that have already been scheduled and can operate on a single track or the whole mix.
+The colored automation layers in the track header control properties **across the timeline**. They are separate from each note's bounded S–A–B–C–E envelope. You can use both at once: a note develops according to its own envelope while its track's volume, pan, pitch, and effects change with time.
 
-### The available layers
+### Available automation layers
 
-The developed Audio plug-in provides ten named effects in both **Track** and **Global** forms:
-
-| Layer | Range in the editor | What it controls |
+| Layer | Editor range | What it means |
 |---|---:|---|
-| Volume | 0–2 | Linear amplitude multiplier |
-| Gain | −24 to +24 | Additional gain, in dB |
-| Tremolo | 0–1 | Strength of periodic volume modulation |
-| Pitch | −12 to +12 | Pitch-bend offset, in semitones |
-| Vibrato | 0–12 | Strength of periodic pitch modulation, in semitones |
-| Pan | −1 to +1 | Stereo position: left through center to right |
-| Delay | 0–1 | Delay wet-mix amount |
-| Reverb | 0–1 | Reverb wet-mix amount |
-| Low pass | 0–20,000 | Low-pass cutoff frequency, Hz |
-| High pass | 0–20,000 | High-pass cutoff frequency, Hz |
+| Volume | 0–2 | Linear amplitude multiplier; 1 is nominal level |
+| Gain | −24 to +24 | Additional gain, in decibels |
+| Tremolo | 0–1 | Depth of periodic amplitude modulation |
+| Pitch | −12 to +12 | Pitch offset, in semitones |
+| Vibrato | 0–12 | Depth of periodic pitch modulation, in semitones |
+| Pan | −1 to +1 | Left–center–right stereo positioning |
+| Delay | 0–1 | Wet-mix amount for delay |
+| Reverb | 0–1 | Wet-mix amount for reverberation |
+| Low pass | 0–20,000 | Low-pass cutoff frequency in Hz |
+| High pass | 0–20,000 | High-pass cutoff frequency in Hz |
 
-The exact numerical presentation of a layer is editor-dependent; its meaning is defined by the Audio plug-in. The current delay and reverb implementations automate **wet level**, not arbitrary delay time or reverb-room parameters. Current vibrato/tremolo rate is fixed internally rather than a separate rate envelope.
+The values shown by a particular build may use different labeling or scaling; the device defines their meaning. In the described Audio plug-in, Delay and Reverb automate **wet amount**, not arbitrary echo times or room dimensions; tremolo and vibrato rates are not independently automated by these layers.
 
-### Choosing and showing a layer
+### What differs from what?
 
-Near the bottom of each track header is a set of small colored layer buttons. **Click** one to make it the active layer for editing; this also makes that layer visible. **Shift+click** (or **Ctrl+click** in the reviewed editor) toggles a layer's visibility while leaving other visible layers alone.
+**Volume vs. Gain:** Volume is a *linear multiplier*; Gain is in *decibels*. A 0.5 linear volume multiplier halves signal amplitude (about −6 dB); a gain change of −6 dB does approximately the same thing. They're different control scales, not competing types of loudness.
 
-You can show several curves at once. The **active** curve is the one whose control points and tangent handles you can interact with; other visible curves remain for context. The selected layer is outlined in the header, and hovering can show the layer's name and visibility state.
+**Pitch vs. Vibrato:** Pitch moves the note's overall tuning by a semitone offset. Vibrato adds a *periodic* pitch variation around the note; its control changes how deep that variation is.
 
-### Creating control points
+**Volume vs. Tremolo:** Volume establishes a level over time. Tremolo repeatedly moves the level up and down, often creating a pulsing sound.
 
-Activate a layer and **double-click** in its timeline area to insert a point. The insertion time follows Snap if enabled. If the point falls between existing points, Possum evaluates the curve there and assigns the new point a value and slope that closely match the existing segment, so inserting it needn't introduce a sudden jump.
+**Low pass vs. High pass:** A low-pass filter attenuates frequencies *above* its cutoff, reducing brightness. A high-pass filter attenuates frequencies *below* its cutoff, reducing rumble and bass.
 
-Double-clicking an existing point selects it rather than creating a duplicate at the same location.
+### A mental model of signal flow
 
-### Editing points and tangents
+```text
+Tone / Noise / Sample commands
+             │
+      Sound generation
+             │
+      Individual note envelope
+             │
+      Track processing / automation
+             │
+         Track mix ── other tracks
+             │
+      Master processing / automation
+             │
+      Output (or WAV export)
+```
 
-- Drag a **control point** to move it in time and value. Selected points on the same active layer can move together.
-- Drag the point's **tangent handle** to change the curvature between points. The handle represents a time/value direction for Hermite interpolation.
-- Use **Ctrl+click** on a point to toggle its selection. Draw a box around active-layer points to select several.
-- Use **Z+drag** on a selected point to time-scale a larger selection, rather than adjusting that point's value alone.
+This is a conceptual map, **not a guarantee of the exact internal DSP ordering** for every effect. The important user-facing distinction is scope: a track effect concerns one track; a global effect concerns the mixed output. Note envelopes apply to the individual sounds that provide them.
 
-Automation curves are evaluated between points. They can produce gentle fades, sharp dips, swells, stereo movement, filter sweeps, pitch bends, or deliberate effects transitions. Extreme values or tightly clustered points can create abrupt sonic changes; try easing the tangent handles to soften them.
+### Choose, show, and edit layers
 
-### Track versus global automation
+Click a colored layer control in the track header to make it **active and visible**. Shift+click can toggle visibility without changing the other visible layers; some builds also accept Ctrl+click. You may view several curves together, but the **active** one is the one whose points and tangent handles you're editing.
 
-**Track automation** shapes sounds owned by that track. For example, panning one instrument left doesn't move all other tracks. **Global automation**, placed on the master lane, shapes the combined output: useful for a final fade, a master filter sweep, or an overall gain adjustment.
+Double-click the active layer's timeline region to insert a control point. Drag points to change time and value, or drag their tangent handles to reshape the interpolation. Ctrl+click and box selection can be used to edit several points. **Z+drag** can scale selected times proportionally.
 
-For clean arrangements, use track-level effects to separate individual parts, then global effects sparingly for whole-composition changes.
+Possum uses Hermite-style curves; the tangents help you create gentle fades, abrupt rises, smooth swells, and more. If a curve seems to jump sharply, try moving its points apart or easing its tangents.
 
-### Filters in practice
+### Track automation versus global automation
 
-The current Low-Pass and High-Pass effects are simple one-pole filters. A Low-Pass cutoff near the upper end is effectively bypassed; lowering the cutoff removes increasingly more brightness. High-Pass starts from its neutral low cutoff and removes low frequencies as raised. The cutoff's perceived effect isn't linear in Hertz, so expect most audible changes toward the low end of the frequency scale.
+Use a track Pan curve to move *one* instrument to the left, or a track Low-Pass curve to soften just one bright synth. Use the master lane's Volume curve to fade the **entire mix**, or its filters to shape everything together.
 
-For a bright Sawtooth melody, try Low-Pass values in the **2,000–6,000 Hz** area. For a bass part, a lower cutoff often sounds warmer. Pair delay or reverb with a short pluck to give the arrangement a longer audible tail without lengthening every note.
+For example, filtering a Sawtooth part around **2–6 kHz** is a useful way to tame its brightness. A little reverb or delay can add an audible tail without changing the duration of every source note.
 
 ## 11. Playback, auditioning, and looping
 
-### Transport controls
+### Transport
 
-**Play/Pause** toggles between running and paused playback. **Stop** ends playback. **Rewind** returns to the beginning and resets the selected start time in the reviewed implementation. The time display shows current position and other timing information; the stereo meters indicate current output activity.
+**Play/Pause** toggles running and paused playback; **Stop** stops it; **Rewind** returns toward the start. The time display and stereo meters show transport position and output activity. Playback can begin from a selected point in the timeline.
 
-Possum can start playback from a selected timeline position. A newer transport revision also signals a **natural end-of-playback event**, allowing Possum to stop automatically or restart if looping is enabled. The developer has described the loop behavior; the exact timing and current UI wording should be confirmed against the latest build.
+**Loop** is a transport option, but don't confuse it with selecting an arbitrary loop region unless your current build explicitly offers such a control. Loop behavior at natural playback completion is build-dependent; check it before relying on it for a live performance.
 
 ### Audition mode
 
-Turn on the **Audition** toggle in the layout toolbar. When you click and hold an audible command (Tone, Noise, or Sample) while editing is permitted, Possum plays it temporarily. Overlapping selected notes can be auditioned together, allowing you to inspect chords. Move vertically while holding the note to hear changes in pitch; release to end the audition.
+Enable **Audition** from the layout toolbar. Click and hold a Tone, Noise, or Sample command to hear it temporarily without starting the whole composition. Where supported, overlapping notes can sound together, and moving vertically while holding a note lets you hear pitch changes. Release the mouse to end the audition. Samples can loop for the duration of auditioning.
 
-Audition is not the same as starting the whole composition. It is a short, immediate way to hear a sound without pressing Play, and it can loop samples. It normally operates while regular transport playback is stopped because structural timeline edits are intentionally restricted during playback.
+Editing is normally restricted while the transport is playing or paused, so stop transport playback before trying to rearrange notes. Auditioning is for immediate listening, not an excuse to fight the active playback engine.
 
-### Why sound may continue briefly
+### Why sound might linger
 
-The Audio device is a continuous output callback and its DSP buses can contain echoes and reverberation after the last scheduled note. The transport reaching the end of commands is therefore not necessarily the same instant as the last audible sample. Export explicitly allows approximately **two seconds beyond the track set's reported length** for effect tails; recent live-transport revisions also provide a natural completion path.
+An envelope may reach silence at the end of its command, but reverb and delay can continue producing sound afterward. This is an **effects tail**, not a note that has forgotten to leave the stage. The described WAV export includes a short additional tail to accommodate those effects.
 
-### Playing a small section
+### Play just a passage
 
-Click empty timeline space near the passage, place the selected-time marker, then Play. You can zoom in for detailed editing without changing the actual playback schedule. If you're using Loop, test its behavior at natural end of playback rather than assuming it creates an arbitrary user-defined loop region.
+Choose a timeline position near the passage, then press Play. Zoom in to make editing easier without changing the scheduled times.
 
 ## 12. Saving, exporting, and sharing
 
-### Native projects: `.possum`
+### Keep your editable `.possum` project
 
-Save your work with **File → Save** or **Save As**. A `.possum` file stores the arrangement and its commands and properties; it is the format to use when you intend to keep editing later. Recent files can appear in the application's file menu.
+Use **File → Save** or **Save As**. A `.possum` file stores the composition's arrangement, commands, and properties so you can return to it later. Recent files may be available from the File menu.
 
-**Samples remain external dependencies.** A Sample command refers to its source path. If you share a composition, include any required WAV assets and keep their paths resolvable, especially if you've moved the project to another computer.
+**Sample assets are external.** If a project plays on your machine but falls mysteriously silent on someone else's, check the sample paths and installed plug-ins first. When sharing, include the required audio files and preserve or repair the paths referenced by the project. Don't assume a directory moved to another machine will resolve identically there.
 
-### Audio export: WAV
+### Export a WAV
 
-Choose **File → Export** and select a `.wav` destination. Possum serializes a temporary copy of the active track set and passes it to the Audio plug-in's offline renderer. The reviewed implementation produces **stereo 48,000 Hz, 16-bit PCM**. It includes an extra **two-second effects tail** after the track set's length.
+Choose **File → Export** and select an output `.wav`. The documented Audio export path produces **stereo, 48 kHz, 16-bit PCM** WAV audio and allows approximately **two seconds** beyond the arrangement for effects tails. Verify the output settings against the release you distribute if that renderer has changed.
 
-An exported WAV is the final rendered sound. It does **not** preserve editable notes, envelopes, or other Possum command structure. Keep both the `.possum` project and the WAV if you want to revise the composition later.
-
-**[S13 - Export dialog]** Show the WAV Save dialog with a descriptive destination filename. A second image of the resulting WAV in Explorer is optional.
+The WAV is **rendered sound**, not an editable Possum arrangement. Save both the project and the output if you intend to make changes later.
 
 ## 13. Workflow recipes
 
-### Recipe 1 - Turn a simple melody into an electronic pluck
+### Recipe 1 - Make a bright electronic pluck
 
-Create several Tone commands and select all of them. Set the waveform to **Sawtooth** and the note duration near **0.5 seconds**. Use a short Peak Proportion, medium Sustain Level, and relatively high Sustain Falloff. Then draw a Low-Pass curve around a few kilohertz on that track. You can use batch property editing to refine hundreds of notes with one change while preserving their individual frequencies.
+Create several Tone commands, select them, choose **Sawtooth**, and give them short attacks with a moderate Sustain Level and high Sustain Falloff. Draw a Low-Pass automation curve to tame the brightness. Batch editing changes the shared envelope settings without flattening the melody into one pitch.
 
 ### Recipe 2 - Make a synthetic drum
 
-Layer a short **Noise** command with a low **Sine** Tone at the same timestamp on a track that permits overlaps. Give the Noise an abrupt attack and very short falloff; give the Tone a slightly longer but still rapid decay. Lower the tone's pitch or adjust the two levels until you get a useful thump and click. Duplicate the pair to form a pattern. A second track can carry a brighter noise hit for the backbeat.
+Combine a short Noise burst with a low Sine Tone at the same time on an overlap-capable track. Give Noise a sharp attack and rapid fade; give the Tone a slightly longer body. Adjust their relative levels for a click and a thump. Duplicate the pair to build a pattern.
 
-### Recipe 3 - Give each part its own space
+### Recipe 3 - Let each part breathe
 
-Put two melodic parts on different tracks. Use the **Pan** automation layer to place one left of center and the other right of center. Add a little track **Reverb** or **Delay** where it helps. Keeping stereo placement per track is often clearer than moving the entire mix through the global Pan effect.
+Put two parts on separate tracks. Use Pan to move one left and the other right, then add a little Delay or Reverb where it helps. Track effects preserve separation; global effects affect everyone at once.
 
-### Recipe 4 - Shorten a whole arrangement without rewriting notes
+### Recipe 4 - Shorten a phrase without moving every note
 
-Box-select a phrase, including any automation control points you want to move with it. Hold **Z**, grab a selected note edge on the side you want to move, and drag toward the opposite stationary anchor. The notes compress proportionally, and durations follow. Release to commit one Undo-able operation. If the scale refuses to go farther, check minimum durations, overlapping commands, or snapping.
+Select a phrase, including relevant automation points, hold **Z**, and drag a selected edge inward toward the opposite anchor. The selected timing compresses proportionally. If it refuses to move farther, check snap, minimum duration, and overlap restrictions.
 
-### Recipe 5 - Fade the entire composition
+### Recipe 5 - Fade the whole composition
 
-Switch to the master-effects lane and activate **Volume**. Place two control points near the end, one at normal level and one at zero. Adjust their tangents for a gentle fade. This changes the entire mix without editing the amplitude envelope of every note.
+Activate **Volume** on the master-effects lane and add points near the end: one at normal level and one at zero. Shape the tangents. This fades the combined mix without editing each note's envelope.
 
-### Recipe 6 - Iterate quickly without losing your original
+### Recipe 6 - Experiment without losing your masterpiece
 
-Save a `.possum` working copy. Use the Command List to Shift-select a chronological passage. Make broad waveform or envelope changes through the multi-property inspector. Listen, Undo if needed, adjust again, then export a fresh WAV with an incremental filename. The goal is to make experimentation quick enough that listening, rather than repetitive UI work, drives the decisions.
+Save a working copy. Select a passage in the Command List, make a grouped property change, listen, Undo if needed, and export numbered WAV versions. Creative iteration should be more listening than mouse wrestling.
 
 ## 14. Troubleshooting
 
-| Symptom | Things to check |
+| Symptom | What to check |
 |---|---|
-| **No sound when pressing Play** | Check that an Audio device is loaded, the track is enabled, the playhead is near a note, the note has positive duration, and the device isn't paused. |
-| **A WAV sample is silent or won't insert** | Confirm that it is a readable `.wav`, that Sample Path resolves, and that you're dropping onto a regular track rather than the master lane. |
-| **Can't drag or edit notes** | Stop playback. Structural editing is generally disabled while Playing or Paused. |
-| **Move, paste, or resize does nothing** | Check the track's overlap restriction, the minimum duration, a target time before zero, or an incompatible destination lane. |
-| **Ctrl+wheel changes the wrong scale** | Ctrl+wheel changes horizontal time zoom; Ctrl+Shift+wheel changes the vertical scale of the track under the pointer. |
-| **I can see an effect curve but cannot grab its points** | Make that layer **active**, not merely visible. Look for the active outline in the track header. |
-| **A filter made commands disappear from the Command List** | Choose **Filter → Show All** from the Command List context menu. The underlying commands are not deleted. |
-| **Batch editing changed every pitch** | Editing Frequency intentionally assigns the same value to all compatible selected commands. Undo the edit and change a different shared field instead. |
-| **Z-drag won't compress further** | A selected note may be at minimum duration, a constrained track may have a collision, or snapping may be holding the edge. |
-| **Playback seems to end with echo** | Delay/reverb produce audio after the last note. The transport and the Audio callback have separate lifetimes. |
-| **A project works on one PC but not another** | Include external sample files and verify their stored paths; plug-in availability can also differ. |
-| **Speech plug-in won't build** | Restore NuGet packages and check its SDK dependency path; this is a source-build issue, not a requirement for basic Tone playback. |
-| **My pane arrangement looks different** | MFC restores saved layouts. Use View commands to reopen or rearrange dockable panes. |
+| No sound when pressing Play | Is the Audio device available? Is the track enabled? Are there notes near the playhead? Is transport paused? |
+| WAV Sample is silent or cannot be added | Confirm the file is supported, its path resolves, and you're using a regular compatible track |
+| Can't move or edit notes | Stop playback; structural editing is typically restricted while running or paused |
+| Move, paste, or resize is rejected | Check time zero, minimum duration, snapping, destination compatibility, and overlap restrictions |
+| Ctrl+wheel changes the wrong dimension | Ctrl+wheel zooms time; Ctrl+Shift+wheel zooms the vertical value/pitch scale |
+| Effect curve visible but can't edit points | Activate its layer; visibility alone isn't enough |
+| Command List seems to have lost events | Choose the list filter's Show All option; filters don't delete commands |
+| Batch edit changed every pitch | If you edited Frequency, that change was deliberate; Undo, then edit only the intended shared property |
+| Z+drag won't compress farther | A minimum duration, collision, snap boundary, or timeline boundary may be stopping it |
+| Sample sounds too fast, too slow, or changes length | Inspect its pitch/speed settings and the build's playback-rate behavior |
+| A note ends but an echo continues | Delay and reverb can produce tails after the source event |
+| Project works on one computer, not another | Check external sample paths and device plug-in availability |
+| A dockable pane seems missing | Use View to restore or rearrange the workspace |
 
 ## 15. Quick reference
 
-### Mouse and keyboard
+### Navigation, selection, and editing
 
-| Input | Result |
+| Action | Gesture |
 |---|---|
-| Drag Tone/Noise command into an Audio track | Create a note or sound event |
-| Drag `.wav` from Explorer onto regular track | Create Sample command |
-| Click command | Select it and show its properties |
-| Ctrl+click command | Toggle its selection |
-| Drag from empty timeline area | Box-select notes/active points |
-| Shift+box-select | Add selected items |
-| Ctrl+box-select | Remove selected items |
-| Drag note body | Move in time / change pitch |
-| Drag note edge | Resize duration |
-| **Z+drag** selected note edge or control point | Stretch/compress selected times and durations |
-| Double-click active envelope layer | Insert automation point |
-| Drag envelope point | Change its time/value |
-| Drag tangent handle | Change spline curvature |
-| Click layer color | Make that layer active and visible |
-| Shift+click layer color | Toggle that layer's visibility |
-| Mouse wheel | Scroll vertically |
-| Shift+wheel | Scroll horizontally |
-| Ctrl+wheel | Zoom horizontal time |
-| Ctrl+Shift+wheel | Zoom vertical track scale |
-| Ctrl+C / Ctrl+X / Ctrl+V | Copy / Cut / Paste |
-| Ctrl+D | Duplicate selected commands |
-| Delete | Delete selected commands |
-| Ctrl+Z / Ctrl+Y | Undo / Redo |
+| Add Tone / Noise | Drag command from Devices onto an Audio track |
+| Add recorded audio | Drag `.wav` from Explorer onto a regular track |
+| Select or toggle selection | Click / Ctrl+click command |
+| Select rectangular region | Drag from empty timeline space |
+| Add / remove from box selection | Shift+drag / Ctrl+drag from empty space |
+| Move in time or pitch | Drag command body |
+| Resize eligible note | Drag note edge |
+| Scale selected time span | Z+drag selected edge or control point |
+| Add automation point | Double-click the active layer |
+| Change curve | Drag point or tangent handle |
+| Activate layer | Click its color control |
+| Toggle layer visibility | Shift+click its color control |
+| Scroll vertically / horizontally | Wheel / Shift+wheel |
+| Zoom time / vertical scale | Ctrl+wheel / Ctrl+Shift+wheel |
+| Copy / Cut / Paste | Ctrl+C / Ctrl+X / Ctrl+V |
+| Duplicate | Ctrl+D |
+| Delete | Delete |
+| Undo / Redo | Ctrl+Z / Ctrl+Y |
 
-### Commands and scopes
+### Command and effect scopes
 
 | Item | Scope | Purpose |
 |---|---|---|
-| Tone | Regular track | Synthesize a pitched waveform |
+| Tone | Regular track | Generate a pitched waveform |
 | Noise | Regular track | Generate colored noise |
-| Sample | Regular track | Play a recorded audio file |
-| Track effect control point | One track | Shape that track's audio over time |
-| Global effect control point | Master output | Shape the combined output |
-| Note amplitude envelope | Individual Tone/Noise command | Shape that one sound from start to end |
+| Sample | Regular track | Play recorded audio |
+| Note envelope | Individual Tone/Noise | Shape that one sound over its duration |
+| Track automation | One track | Shape an entire musical part over timeline time |
+| Global automation | Master output | Shape the complete mix |
 
 ## 16. Glossary
 
-**Active layer:** The automation layer whose points and handles can currently be edited in a track. Multiple layers can be visible, but only one is active for point editing.
+**Active layer:** The automation curve whose points and tangents can currently be edited. Other layers may remain visible.
 
-**Audition:** A temporary playback mode used while manipulating notes, distinct from starting the composition's transport.
+**Audition:** Temporary listening to selected sound commands without starting normal transport playback.
 
-**Command:** A scheduled event belonging to a Nucleus plug-in device. Tone, Noise, Sample, and automation control points are all commands.
+**Balance (Sustain Balance):** The fraction of non-sustain time after peak assigned to decay rather than release.
 
-**Control point:** A time/value point that helps define a spline automation curve.
+**Command:** A timed action belonging to a Nucleus device, such as a Tone, Noise, Sample, or automation point.
 
-**Duration:** The playback length of a sound command, measured in seconds.
+**Control point:** A time/value anchor for a spline curve, or one of the named points in a command envelope.
 
-**Global effects:** Automation applied to the master output, after the individual tracks have been combined.
+**Duration:** How long an event lasts on the timeline. A Sample duration may be calculated from its source length and playback parameters.
 
-**Hermite spline:** A smooth curve described by points and tangent information. Possum uses it to interpolate effect values over time.
+**Effects tail:** Audio produced by processing, such as reverb or delay, after the original command ends.
 
-**Master lane:** A special timeline lane for global effects.
+**Gain:** Level adjustment expressed in decibels, as distinct from linear Volume.
 
-**Mixed value:** A property that differs among selected commands. It remains unchanged unless you explicitly edit it.
+**Global effects:** Automation acting on the combined output rather than just one track.
 
-**Nucleus:** The underlying event scheduler, track/command model, playback engine, and device plug-in framework used by Possum.
+**Hermite spline:** An interpolated curve defined by points and tangent information.
 
-**Selected time:** A timeline location chosen in the editor, which can be used to start playback or paste commands.
+**Master lane:** Special track holding global effects for the complete mix.
 
-**Snap:** An editing aid that aligns positions or values to a configured interval without altering the seconds-based storage model.
+**Mixed value:** A property with differing values among selected commands; it remains unchanged unless explicitly edited.
 
-**Track effect:** An automation curve applied to one track rather than to the full mix.
+**Nucleus:** Possum's underlying event scheduler, track and command model, and device plug-in framework.
 
-**Transport:** The playback controls and state (Play, Pause, Stop, Rewind, Loop).
+**Pitch:** Musical height or tuning. For a Tone it corresponds to oscillator frequency; for Samples, the relationship can involve a pitch multiplier or resampling.
 
-**Voice:** One active synthesized or sampled sound in the Audio renderer. Multiple voices can overlap to form chords or layered sounds.
+**Sample speed:** Multiplier describing how quickly source audio is traversed; duration generally changes inversely when speed is the sole time-control parameter.
 
+**Selected time:** Timeline position chosen for editing or starting playback, distinct from the moving playhead.
+
+**Snap:** Editing aid that aligns positions and values to a grid without changing the seconds-based storage model.
+
+**Sustain falloff:** Amount of additional level reduction during the B–C part of a note's amplitude envelope.
+
+**Track effect:** Automation acting on one track.
+
+**Transport:** Playback controls and state, including Play, Pause, Stop, Rewind, and Loop.
+
+**Voice:** One active generated or sampled sound. Multiple voices can coexist for chords and layered textures.
+
+---
+
+*Possum is still growing. Keep the project, keep your samples, and - if something sounds unexpectedly wonderful - perhaps don't fix it just yet.*
