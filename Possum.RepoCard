@@ -1,0 +1,21 @@
+{
+  "name": "Possum",
+  "tagline": "This DAW isn't playing!",
+  "glyph": "²",
+  "glyphFontFamily": "Webdings",
+  "glyphFontSize": 48,
+  "glyphWeight": "180",
+  "glyphColor": "foreground",
+  "glyphAsPath": true,
+  "screenshots": ["docs/images/possum_envelope_animated.gif", "docs/images/possum_screen01.png", "docs/images/possum_screen08.png"],
+  "background": "#774B00",
+  "foreground": "#E6EDF3",
+  "accent": "#CEA371",
+  "accent2": "#B55100",
+  "holdSeconds": 4,
+  "transitionSeconds": 0.8,
+  "fit": "cover",
+  "animation": "fade",
+  "borderWidth": 6,
+  "output": "Possum.RepoCard.svg"
+}
