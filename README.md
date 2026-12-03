@@ -17,6 +17,8 @@ Today, right now, **Possum is a digital audio workstation**. You can write music
 
 It's a work in progress.
 
+![Possum Workspace](docs/images/Possum_Screen01.png)
+
 ## What can it do today?
 
 - **Compose on a multitrack timeline.** Arrange and edit notes, samples, and commands in time.
